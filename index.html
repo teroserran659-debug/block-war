@@ -1,6 +1,74 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#10233f"><title>WallRush</title><link rel="stylesheet" href="style.css"></head>
-<body><main class="wrap"><header><div class="logo">WALL<span>RUSH</span></div><div class="sub">Тактика. Стены. Победа.</div></header>
-<section id="lobby" class="panel"><h2>Новая игра</h2><input id="name" maxlength="18" placeholder="Твоё имя" value="Игрок"><div class="modes"><button class="mode active" data-mode="2">2 игрока</button><button class="mode" data-mode="4">4 игрока</button></div><button id="create" class="primary">Создать комнату</button><div class="or">или войти по коду</div><div class="join"><input id="roomcode" maxlength="5" placeholder="КОД"><button id="join" class="primary">Войти</button></div><p class="hint">Отправь код комнаты друзьям. Игра начнётся, когда все подключатся.</p></section>
-<section id="game" class="panel hidden"><div class="gamehead"><div><b>Комната: <span id="code"></span></b><div id="status">Ожидание игроков…</div></div><div class="timer"><span id="time">30</span><small>сек</small></div></div><div id="players" class="players"></div><div class="tools"><button id="moveMode" class="tool active">Ходить</button><button id="wallH" class="tool">Стена —</button><button id="wallV" class="tool">Стена │</button></div><div id="board" class="board"></div><div class="below"><span id="turnInfo">Ждём игроков</span><button id="surrender" class="danger">Сдаться</button></div><button id="copy" class="secondary">Скопировать код комнаты</button><button id="back" class="secondary">В меню</button></section>
-<div id="toast" class="toast"></div></main><script src="app.js"></script></body></html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101018"><title>BLOCK WARS</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ambient a1"></div><div class="ambient a2"></div>
+<main class="app-shell">
+  <section id="nameGate" class="name-gate hidden">
+    <div class="name-backdrop"></div>
+    <div class="name-dialog">
+      <div class="name-emblem">⚔</div>
+      <div class="eyebrow">ПЕРЕД ПЕРВОЙ БИТВОЙ</div>
+      <h2>Придумайте себе имя</h2>
+      <p>Под этим именем тебя будут видеть соперники</p>
+      <input id="firstName" class="text-field" maxlength="18" placeholder="Твоё имя" autocomplete="nickname">
+      <button id="confirmName" class="primary-button name-confirm">Подтвердить</button>
+    </div>
+  </section>
+  <section id="home" class="screen home-screen">
+    <header class="topline"><div class="brand-mark"><span class="brand-icon">⬡</span><span>BLOCK <b>WARS</b></span></div><div class="streak-card"><div class="streak-main">🔥 <strong id="streak">0</strong></div><div class="streak-caption">ПОБЕД ПОДРЯД</div></div></header>
+    <div class="hero"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-emblem"><span class="swords-mark" aria-label="Скрещённые мечи">⚔️</span></div><div class="hero-kicker">ДУМАЙ НА ШАГ ВПЕРЁД</div><h1>BLOCK <span>WARS</span></h1><p>Тактика решает всё</p></div>
+    <div class="stats-strip"><div><strong id="wins">0</strong><span>ПОБЕД</span></div><i></i><div><strong id="losses">0</strong><span>ПОРАЖЕНИЙ</span></div><i></i><div><strong id="games">0</strong><span>ИГР</span></div></div>
+    <div class="menu-actions">
+      <button class="menu-button friend-button" id="friendBtn"><span class="button-icon">♟</span><span class="button-copy"><b>Играть с другом</b><small>Своя комната · 2 или 4 игрока</small></span><span class="chevron">›</span></button>
+      <button class="menu-button bot-button" id="botBtn"><span class="button-icon">🤖</span><span class="button-copy"><b>Играть с ботом</b><small>Тренируй тактику и стратегию</small></span><span class="chevron">›</span></button>
+      <button class="menu-button online-button" id="onlineBtn"><span class="button-icon">🌐</span><span class="button-copy"><b>Играть онлайн</b><small>Найти случайного соперника</small></span><span class="chevron">›</span></button>
+    </div>
+    <div class="footer-note">СОБЕРИ СТРАТЕГИЮ. ЗАБЕРИ ПОБЕДУ.</div>
+  </section>
+
+  <section id="friend" class="screen sub-screen hidden">
+    <button class="back-link" data-back="home">← Назад</button><div class="section-heading"><div class="eyebrow">МУЛЬТИПЛЕЕР</div><h2>Игра с другом</h2><p>Создайте комнату или присоединитесь к другу</p></div>
+    <div class="choice-card"><div><b>Создать комнату</b><small>Ты будешь первым игроком</small></div><button class="round-arrow" id="createBtn">→</button></div>
+    <div class="join-card"><b>Войти по коду</b><div class="join-row"><input id="roomcode" class="text-field code-field" maxlength="5" placeholder="КОД"><button class="primary-button compact" id="joinBtn">Войти</button></div></div>
+  </section>
+
+  <section id="mode" class="screen sub-screen hidden">
+    <button class="back-link" data-back="friend">← Назад</button><div class="section-heading"><div class="eyebrow">НОВАЯ ПАРТИЯ</div><h2>Выбери формат</h2><p>Сколько игроков будет на поле?</p></div>
+    <button class="mode-card" data-mode="2"><span class="mode-symbol">⚔️</span><span><b>1 на 1</b><small>Дуэль · Поле 9 × 9 · 10 стен</small></span><span class="chevron">›</span></button>
+    <button class="mode-card" data-mode="4"><span class="mode-symbol">👑</span><span><b>4 игрока</b><small>Каждый сам за себя · Центр поля</small></span><span class="chevron">›</span></button>
+  </section>
+
+  <section id="bot" class="screen sub-screen hidden">
+    <button class="back-link" data-back="home">← Назад</button><div class="section-heading"><div class="eyebrow">ТРЕНИРОВКА</div><h2>Выбери соперника</h2><p>У каждого свой характер и уровень игры</p></div>
+    <button class="difficulty-card" data-difficulty="easy"><span class="difficulty-emoji">🐣</span><span><b>Новичок</b><small>Ошибается и даёт время подумать</small></span><span class="level-tag">ЛЕГКО</span></button>
+    <button class="difficulty-card" data-difficulty="pro"><span class="difficulty-emoji">🧠</span><span><b>Профи</b><small>Просчитывает ходы и защищает путь</small></span><span class="level-tag">СРЕДНЕ</span></button>
+    <button class="difficulty-card" data-difficulty="expert"><span class="difficulty-emoji">👑</span><span><b>Эксперт</b><small>Сильный соперник без поблажек</small></span><span class="level-tag">СЛОЖНО</span></button>
+  </section>
+
+  <section id="searching" class="screen sub-screen hidden"><button class="back-link" data-back="home">← Отмена</button><div class="search-visual"><div class="pulse-ring"></div><div class="search-icon">⚔</div></div><div class="section-heading centered"><div class="eyebrow">БЫСТРАЯ ИГРА</div><h2>Ищем соперника</h2><p id="searchText">Подбираем игрока твоего уровня…</p></div><div class="search-loader"><i></i><i></i><i></i></div><button class="secondary-button" id="cancelSearch">Отменить поиск</button></section>
+
+  <section id="game" class="screen game-screen hidden">
+    <div class="game-top"><button class="back-link" id="leaveGame">← Меню</button><div class="room-label">КОМНАТА <b id="code">-----</b></div><div class="timer"><strong id="time">30</strong><small>СЕК</small></div></div>
+    <div id="status" class="game-status">Ожидание игроков…</div><div id="players" class="players"></div>
+    <div class="board-wrap"><div id="board" class="board"></div></div>
+    <div class="game-controls"><button id="moveMode" class="tool active" type="button">➤ Ход</button><button id="wallH" class="tool wall-tool wall-tool-h" type="button"><span class="wall-grip horizontal"></span> Стена</button><button id="wallV" class="tool wall-tool wall-tool-v" type="button"><span class="wall-grip vertical"></span> Стена</button></div>
+    <div class="game-bottom"><span id="turnInfo">Ждём игроков</span><button id="surrender" class="surrender">Сдаться</button></div><button id="copy" class="secondary-button">Скопировать код комнаты</button>
+  </section>
+
+  <section id="resultScreen" class="result-screen hidden" aria-live="polite">
+    <div class="result-card">
+      <div id="resultArt" class="result-art">🏆</div>
+      <div id="resultEyebrow" class="result-eyebrow">МАТЧ ЗАВЕРШЁН</div>
+      <h2 id="resultTitle">ВЫ ВЫИГРАЛИ!</h2>
+      <p id="resultSubtitle">Отличная стратегия!</p>
+      <button id="rematchBtn" class="result-rematch"><span>⚔️</span> РЕВАНШ</button>
+      <button id="resultHomeBtn" class="result-home"><span>⌂</span> В ГЛАВНОЕ МЕНЮ</button>
+    </div>
+  </section>
+  <div id="toast" class="toast"></div>
+</main>
+<script src="app.js"></script>
+</body></html>
