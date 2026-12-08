@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101018"><title>BLOCK WARS</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101018"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="BLOCK WARS"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><title>BLOCK WARS</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="ambient a1"></div><div class="ambient a2"></div>
@@ -48,6 +48,8 @@
     <button class="difficulty-card" data-difficulty="expert"><span class="difficulty-emoji">👑</span><span><b>Эксперт</b><small>Сильный соперник без поблажек</small></span><span class="level-tag">СЛОЖНО</span></button>
   </section>
 
+  <section id="roomWait" class="screen sub-screen room-wait-screen hidden"><div class="wait-emblem">⚔</div><div class="eyebrow">КОМНАТА СОЗДАНА</div><h2>Пригласи соперника</h2><p class="wait-description">Отправь другу код комнаты. Матч начнётся автоматически, когда он подключится.</p><div class="wait-code-label">ТВОЙ КОД</div><div id="waitCode" class="wait-code">-----</div><button id="waitCopy" class="primary-button wait-copy">Скопировать код</button><div class="wait-progress"><span></span><span></span><span></span></div><div id="waitStatus" class="wait-status">Ждём соперника…</div><button id="cancelRoom" class="secondary-button">Отменить комнату</button></section>
+
   <section id="searching" class="screen sub-screen hidden"><button class="back-link" data-back="home">← Отмена</button><div class="search-visual"><div class="pulse-ring"></div><div class="search-icon">⚔</div></div><div class="section-heading centered"><div class="eyebrow">БЫСТРАЯ ИГРА</div><h2>Ищем соперника</h2><p id="searchText">Подбираем игрока твоего уровня…</p></div><div class="search-loader"><i></i><i></i><i></i></div><button class="secondary-button" id="cancelSearch">Отменить поиск</button></section>
 
   <section id="game" class="screen game-screen hidden">
@@ -55,7 +57,7 @@
     <div id="status" class="game-status">Ожидание игроков…</div><div id="players" class="players"></div>
     <div class="board-wrap"><div id="board" class="board"></div></div>
     <div class="game-controls"><button id="moveMode" class="tool active" type="button">➤ Ход</button><button id="wallH" class="tool wall-tool wall-tool-h" type="button"><span class="wall-grip horizontal"></span> Стена</button><button id="wallV" class="tool wall-tool wall-tool-v" type="button"><span class="wall-grip vertical"></span> Стена</button></div>
-    <div class="game-bottom"><span id="turnInfo">Ждём игроков</span><button id="surrender" class="surrender">Сдаться</button></div><button id="copy" class="secondary-button">Скопировать код комнаты</button>
+    <div class="game-bottom"><span id="turnInfo">Ждём игроков</span><button id="surrender" class="surrender">Сдаться</button></div>
   </section>
 
   <section id="resultScreen" class="result-screen hidden" aria-live="polite">
@@ -70,5 +72,5 @@
   </section>
   <div id="toast" class="toast"></div>
 </main>
-<script src="app.js"></script>
+<script src="app.js"></script><script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {})); }</script>
 </body></html>

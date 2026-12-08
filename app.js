@@ -1,14 +1,67 @@
 const $=id=>document.getElementById(id);let ws=null,mode=2,myIndex=-1,currentState=null,actionMode='move',searchTimer=null,searchStarted=0,searching=false,gameKind='friend',localBot=false;
-const screens=['home','friend','mode','bot','searching','game'];function show(id){screens.forEach(x=>$(x).classList.toggle('hidden',x!==id));$('nameGate').classList.add('hidden');document.body.classList.toggle('menu-active',id==='home');window.scrollTo(0,0)}function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2300)}
+const screens=['home','friend','mode','bot','searching','roomWait','game'];function show(id){screens.forEach(x=>$(x).classList.toggle('hidden',x!==id));$('nameGate').classList.add('hidden');document.body.classList.toggle('menu-active',id==='home');window.scrollTo(0,0)}function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2300)}
 function sound(type='tap'){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=sound.ctx||(sound.ctx=new C());const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);const now=c.currentTime;const notes={tap:[520,.045,'sine'],move:[360,.09,'triangle'],wall:[210,.13,'square'],win:[660,.22,'sine'],lose:[150,.25,'triangle'],join:[480,.12,'sine']};const [f,d,w]=notes[type]||notes.tap;o.type=w;o.frequency.setValueAtTime(f,now);if(type==='win')o.frequency.exponentialRampToValueAtTime(990,now+d);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.055,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+d);o.start(now);o.stop(now+d+.02)}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest('button'))sound('tap')});
 function playerName(){return localStorage.getItem('bw_player_name')||'Игрок'}
 function stats(){const s=JSON.parse(localStorage.getItem('bw_stats')||'{"wins":0,"losses":0,"streak":0}');$('wins').textContent=s.wins;$('losses').textContent=s.losses;$('games').textContent=s.wins+s.losses;$('streak').textContent=s.streak}stats();
 function record(result){const s=JSON.parse(localStorage.getItem('bw_stats')||'{"wins":0,"losses":0,"streak":0}');if(result==='win'){s.wins++;s.streak++}else if(result==='loss'){s.losses++;s.streak=0}localStorage.setItem('bw_stats',JSON.stringify(s));stats()}
 $('friendBtn').onclick=()=>show('friend');$('botBtn').onclick=()=>show('bot');$('onlineBtn').onclick=startSearch;document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(b.dataset.back));$('createBtn').onclick=()=>{gameKind='friend';show('mode')};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;createRoom()});document.querySelectorAll('[data-difficulty]').forEach(b=>b.onclick=()=>startBot(b.dataset.difficulty));
-function connect(){if(ws&&ws.readyState===1)return Promise.resolve();return new Promise((resolve,reject)=>{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);ws.onopen=resolve;ws.onerror=reject;ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='created'){myIndex=0;$('code').textContent=m.code;show('game');render(m.state)}if(m.type==='matched'){myIndex=m.index;$('code').textContent=m.code;show('game');render(m.state,'Соперник найден! Игра началась');sound('join')}if(m.type==='state'){const old=currentState;render(m.state,m.message);if(old&&m.state.turn!==old.turn){if(m.state.walls.length>old.walls.length)sound('wall');else sound('move')};if(m.state.over&&old&&!old.over){const won=m.state.winner===myIndex;record(won?'win':'loss');sound(won?'win':'lose');showResult(won,won?'Ты перехитрил соперника!':'В следующий раз получится!')}}if(m.type==='error')toast(m.message);if(m.type==='searching')$('searchText').textContent='Ищем игрока… В очереди: '+m.waiting}})}
+function connect(){
+  if(ws&&ws.readyState===1)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+    ws.onopen=resolve;ws.onerror=reject;
+    ws.onmessage=e=>{
+      const m=JSON.parse(e.data);
+      if(m.type==='created'){
+        myIndex=0;$('code').textContent=m.code;$('waitCode').textContent=m.code;
+        $('waitStatus').textContent='Ждём соперника…';show('roomWait');
+      }
+      if(m.type==='joined'){
+        myIndex=m.index;$('code').textContent=m.code;gameKind='friend';
+        if(m.state.started)render(m.state);
+        else{$('waitStatus').textContent='Подключаемся к комнате…';show('roomWait')}
+      }
+      if(m.type==='matched'){
+        myIndex=m.index;$('code').textContent=m.code;show('game');
+        render(m.state,'Соперник найден! Игра началась');sound('join');
+      }
+      if(m.type==='state'){
+        const old=currentState;
+        if(!m.state.started&&!m.state.over&&gameKind==='friend'){
+          $('waitStatus').textContent=`Ждём соперника… ${m.state.players.length} из ${m.state.mode}`;
+          show('roomWait');currentState=m.state;return;
+        }
+        render(m.state,m.message);
+        if(old&&m.state.turn!==old.turn){if(m.state.walls.length>old.walls.length)sound('wall');else sound('move')}
+        if(m.state.over&&old&&!old.over){
+          const won=m.state.winner===myIndex;record(won?'win':'loss');sound(won?'win':'lose');
+          showResult(won,won?'Ты перехитрил соперника!':'В следующий раз получится!');
+        }
+      }
+      if(m.type==='rematchStatus'){
+        if(m.waitingIndex===myIndex){
+          $('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';
+          $('rematchBtn').disabled=true;$('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
+        }else{
+          $('resultSubtitle').textContent=`${m.player} предлагает реванш. Нажми «Реванш», чтобы согласиться.`;
+          $('rematchBtn').disabled=false;$('rematchBtn').textContent='⚔️ ПРИНЯТЬ РЕВАНШ';
+        }
+      }
+      if(m.type==='rematchDeclined'){
+        $('resultSubtitle').textContent='Соперник отказался от реванша';
+        $('rematchBtn').disabled=false;$('rematchBtn').textContent='⚔️ РЕВАНШ';toast('Соперник отказался от реванша');
+      }
+      if(m.type==='rematchStarted'){
+        $('rematchBtn').disabled=false;$('rematchBtn').textContent='⚔️ РЕВАНШ';hideResult();sound('join');
+      }
+      if(m.type==='error')toast(m.message);
+      if(m.type==='searching')$('searchText').textContent='Ищем игрока… В очереди: '+m.waiting;
+    };
+  });
+}
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));else toast('Нет соединения')}
-async function createRoom(){localBot=false;try{await connect();send({type:'create',mode,name:playerName()})}catch(e){toast('Не удалось подключиться к серверу')}}$('joinBtn').onclick=async()=>{const code=$('roomcode').value.trim().toUpperCase();if(code.length!==5)return toast('Введи пятизначный код');try{await connect();send({type:'join',code,name:playerName()})}catch(e){toast('Нет соединения')}};
+async function createRoom(){localBot=false;try{await connect();send({type:'create',mode,name:playerName()})}catch(e){toast('Не удалось подключиться к серверу')}}$('waitCopy').onclick=async()=>{const code=$('waitCode').textContent;try{if(!navigator.clipboard?.writeText)throw new Error('clipboard unavailable');await navigator.clipboard.writeText(code);toast('Код скопирован')}catch(e){toast('Код комнаты: '+code)}};$('cancelRoom').onclick=()=>{if(ws){send({type:'cancelRoom'});ws.close();ws=null}currentState=null;myIndex=-1;show('home')};$('joinBtn').onclick=async()=>{const code=$('roomcode').value.trim().toUpperCase();if(code.length!==5)return toast('Введи пятизначный код');try{await connect();send({type:'join',code,name:playerName()})}catch(e){toast('Нет соединения')}};
 function startSearch(){gameKind='online';show('searching');searching=true;searchStarted=Date.now();$('searchText').textContent='Подбираем соперника…';connect().then(()=>send({type:'quickMatch',name:playerName()})).catch(()=>toast('Не удалось подключиться'));clearInterval(searchTimer);searchTimer=setInterval(()=>{if(searching)$('searchText').textContent='Ищем соперника'+'.'.repeat(1+Math.floor(Date.now()/500)%3)},500)}function cancelSearch(){searching=false;clearInterval(searchTimer);if(ws)send({type:'cancelMatch'});show('home')}$('cancelSearch').onclick=cancelSearch;$('leaveGame').onclick=()=>{if(confirm('Вернуться в меню?')){if(ws)ws.close();ws=null;localBot=false;currentState=null;show('home')}};
 function startBot(level){
   // Bot mode is fully local: it does not depend on Render or an internet connection.
@@ -35,18 +88,18 @@ function chooseBotWall(){const s=currentState,level=s.botLevel;if(level==='easy'
 function localBotTurn(){const s=currentState;if(!localBot||!s||s.over||s.turn!==1)return;const bot=s.positions[1];if(bot.r===8)return localFinish(1);const next=chooseBotMove();if(!next)return localFinish(0);const wall=chooseBotWall();if(wall&&s.botLevel!=='easy'){const before=pathDistance(bot,8),after=pathDistance(bot,8,[...s.walls,wall]);const playerBefore=pathDistance(s.positions[0],0),playerAfter=pathDistance(s.positions[0],0,[...s.walls,wall]);const need=s.botLevel==='expert'?1:2;if(playerAfter-playerBefore-(after-before)>=need&&after<=before+1){s.walls.push(wall);s.remaining[1]--;sound('wall')}else{s.positions[1]=next;sound('move')}}else{s.positions[1]=next;sound('move')}s.turn=0;s.deadline=Date.now()+30000;if(s.positions[1].r===8)return localFinish(1);render(s,'Твой ход')}
 function setMode(m){actionMode='move';$('moveMode').classList.add('active')} $('moveMode').onclick=()=>setMode('move');
 let wallDrag=null,suppressBoardClick=false;
-function boardCellFromPoint(x,y){const b=$('board'),rect=b.getBoundingClientRect();const n=currentState?.n||9,cellW=rect.width/n,cellH=rect.height/n;const px=Math.max(rect.left+1,Math.min(rect.right-1,x)),py=Math.max(rect.top+1,Math.min(rect.bottom-1,y));return {r:Math.max(0,Math.min(n-1,Math.floor((py-rect.top)/cellH))),c:Math.max(0,Math.min(n-1,Math.floor((px-rect.left)/cellW)))}}
+function boardCellFromPoint(x,y){const b=$('board'),rect=b.getBoundingClientRect();const n=currentState?.n||9,cellW=rect.width/n,cellH=rect.height/n;const px=Math.max(rect.left+1,Math.min(rect.right-1,x)),py=Math.max(rect.top+1,Math.min(rect.bottom-1,y));let r=Math.max(0,Math.min(n-1,Math.floor((py-rect.top)/cellH))),c=Math.max(0,Math.min(n-1,Math.floor((px-rect.left)/cellW)));if(myIndex===1&&sGameTwoPlayer())return {r:n-1-r,c:n-1-c};return {r,c}}function sGameTwoPlayer(){return currentState?.mode===2}
 function showWallPreview(){document.querySelectorAll('.wall-preview').forEach(e=>e.remove());if(!wallDrag||wallDrag.r==null)return;const cell=$('board').children[wallDrag.r*currentState.n+wallDrag.c];if(!cell)return;const el=document.createElement('div');el.className='wall '+wallDrag.o+' wall-preview';cell.append(el)}
 function beginWallDrag(e,o){if(!currentState||currentState.over||(localBot?currentState.turn!==0:currentState.turn!==myIndex))return;e.preventDefault();wallDrag={o,r:null,c:null,pointerId:e.pointerId};document.body.classList.add('wall-dragging');}
 $('wallH').addEventListener('pointerdown',e=>beginWallDrag(e,'h'));$('wallV').addEventListener('pointerdown',e=>beginWallDrag(e,'v'));
 document.addEventListener('pointermove',e=>{if(!wallDrag)return;const p=boardCellFromPoint(e.clientX,e.clientY);if(!p)return;wallDrag.r=Math.min(currentState.n-2,p.r);wallDrag.c=Math.min(currentState.n-2,p.c);showWallPreview()},{passive:false});
 document.addEventListener('pointerup',e=>{if(!wallDrag)return;const d=wallDrag;wallDrag=null;suppressBoardClick=d.r!=null&&d.c!=null;document.body.classList.remove('wall-dragging');document.querySelectorAll('.wall-preview').forEach(x=>x.remove());if(d.r==null||d.c==null)return;if(localBot){if(currentState.turn!==0)return;if(!placeLocalWall(d.r,d.c,d.o,0))return toast('Здесь нельзя поставить стену: проверь пересечения и путь');sound('wall');currentState.turn=1;currentState.deadline=Date.now()+30000;render(currentState,'Ход бота…');setTimeout(localBotTurn,450)}else{if(!currentState||currentState.turn!==myIndex||currentState.over)return;send({type:'wall',r:d.r,c:d.c,o:d.o})}});
-function render(s,message){currentState=s;if(!s)return;show('game');if(!s.over)hideResult();$('status').textContent=message||(!s.started?`Подключено ${s.players.length} из ${s.mode}`:s.over?'Игра окончена':'Игра идёт');$('turnInfo').textContent=s.over?(s.winner===null?'Игра завершена':`Победитель: ${s.players[s.winner]?.name}`):s.started?(s.turn===myIndex?'Твой ход':'Ходит '+(s.players[s.turn]?.name||'игрок')):'Ожидаем остальных игроков';$('players').innerHTML=s.players.map((p,i)=>`<div class="player player-card pcard-${i} ${i===s.turn&&!s.over?'current':''}"><span class="player-pawn p${i}"></span><div class="player-details"><b>${escapeHtml(p.name)}</b><small>🧱 ${s.remaining[i]??0} стен${s.positions[i]===null?' · выбыл':''}</small></div></div>`).join('');const b=$('board');b.style.gridTemplateColumns=`repeat(${s.n},1fr)`;b.innerHTML='';const available=(!s.over&&s.started&&s.turn===myIndex&&s.mode===2&&s.positions[myIndex])?localNeighbors(s.positions[myIndex],myIndex):[];for(let r=0;r<s.n;r++)for(let c=0;c<s.n;c++){const cell=document.createElement('div');cell.className='cell';if(s.mode===2&&(r===0||r===s.n-1)){cell.classList.add('goal');cell.classList.add(r===0?'goal-red':'goal-blue');}if(s.mode===4&&r===Math.floor(s.n/2)&&c===Math.floor(s.n/2))cell.classList.add('goal');if(available.some(p=>p.r===r&&p.c===c))cell.classList.add('move-hint');const pi=s.positions.findIndex(p=>p&&p.r===r&&p.c===c);if(pi>=0){const pawn=document.createElement('div');pawn.className='pawn p'+pi;cell.append(pawn)}s.walls.forEach(w=>{if(w.r===r&&w.c===c){const el=document.createElement('div');el.className='wall '+w.o;cell.append(el)}});cell.onclick=()=>{if(suppressBoardClick){suppressBoardClick=false;return}if(!s.started||s.over||s.turn!==myIndex)return toast('Сейчас не твой ход');if(actionMode==='move'){if(localBot)localPlayerAction(r,c);else send({type:'move',r,c})}};b.append(cell)}}
+function render(s,message){currentState=s;if(!s)return;show('game');if(!s.over)hideResult();$('status').textContent=message||(!s.started?`Подключено ${s.players.length} из ${s.mode}`:s.over?'Игра окончена':'Игра идёт');$('turnInfo').textContent=s.over?(s.winner===null?'Игра завершена':`Победитель: ${s.players[s.winner]?.name}`):s.started?(s.turn===myIndex?'Твой ход':'Ходит '+(s.players[s.turn]?.name||'игрок')):'Ожидаем остальных игроков';$('players').innerHTML=s.players.map((p,i)=>`<div class="player player-card pcard-${i} ${i===s.turn&&!s.over?'current':''}"><span class="player-pawn p${i}"></span><div class="player-details"><b>${escapeHtml(p.name)}</b><small>🧱 ${s.remaining[i]??0} стен${s.positions[i]===null?' · выбыл':''}</small></div></div>`).join('');const b=$('board');b.classList.toggle('orient-flipped',!localBot&&myIndex===1&&s.mode===2);b.style.gridTemplateColumns=`repeat(${s.n},1fr)`;b.innerHTML='';const available=(!s.over&&s.started&&s.turn===myIndex&&s.mode===2&&s.positions[myIndex])?localNeighbors(s.positions[myIndex],myIndex):[];for(let r=0;r<s.n;r++)for(let c=0;c<s.n;c++){const cell=document.createElement('div');cell.className='cell';if(s.mode===2&&(r===0||r===s.n-1)){cell.classList.add('goal');cell.classList.add(r===0?'goal-red':'goal-blue');}if(s.mode===4&&r===Math.floor(s.n/2)&&c===Math.floor(s.n/2))cell.classList.add('goal');if(available.some(p=>p.r===r&&p.c===c))cell.classList.add('move-hint');const pi=s.positions.findIndex(p=>p&&p.r===r&&p.c===c);if(pi>=0){const pawn=document.createElement('div');pawn.className='pawn p'+pi;cell.append(pawn)}s.walls.forEach(w=>{if(w.r===r&&w.c===c){const el=document.createElement('div');el.className='wall '+w.o;cell.append(el)}});cell.onclick=()=>{if(suppressBoardClick){suppressBoardClick=false;return}if(!s.started||s.over||s.turn!==myIndex)return toast('Сейчас не твой ход');if(actionMode==='move'){if(localBot)localPlayerAction(r,c);else send({type:'move',r,c})}};b.append(cell)}}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 setInterval(()=>{if(!currentState||!currentState.started||currentState.over)return;$('time').textContent=Math.max(0,Math.ceil((currentState.deadline-Date.now())/1000))},200);$('surrender').onclick=()=>{if(confirm('Точно сдаться?')){if(localBot)localFinish(1);else send({type:'surrender'})}};$('copy').onclick=()=>{navigator.clipboard?.writeText($('code').textContent).then(()=>toast('Код скопирован')).catch(()=>toast('Код: '+$('code').textContent))};
 
 // First-launch nickname gate: the name is saved locally and reused in every mode.
 (function initNameGate(){const saved=localStorage.getItem('bw_player_name');if(saved){show('home')}else{$('nameGate').classList.remove('hidden');document.body.classList.remove('menu-active');setTimeout(()=>$('firstName').focus(),80)}$('confirmName').onclick=()=>{const value=$('firstName').value.trim().replace(/\s+/g,' ');if(value.length<2)return toast('Имя должно содержать хотя бы 2 символа');localStorage.setItem('bw_player_name',value.slice(0,18));show('home')};$('firstName').addEventListener('keydown',e=>{if(e.key==='Enter')$('confirmName').click()})})();
 
-$('resultHomeBtn').onclick=()=>{hideResult();if(ws){ws.close();ws=null}localBot=false;currentState=null;show('home')};
-$('rematchBtn').onclick=()=>{const level=currentState?.botLevel;if(localBot&&level){hideResult();startBot(level);return}hideResult();if(gameKind==='friend'){show('friend')}else{show('home')}};
+$('resultHomeBtn').onclick=()=>{if(!localBot)send({type:'declineRematch'});hideResult();localBot=false;currentState=null;myIndex=-1;show('home')};
+$('rematchBtn').onclick=()=>{const level=currentState?.botLevel;if(localBot&&level){hideResult();startBot(level);return}if(!ws||ws.readyState!==1)return toast('Соединение с комнатой потеряно');$('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';$('rematchBtn').disabled=true;$('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';send({type:'rematch'})};
