@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101018"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="BLOCK WARS"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><title>BLOCK WARS</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101018"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="BLOCK WARS"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><title>BLOCK WARS</title><script src="https://telegram.org/js/telegram-web-app.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="ambient a1"></div><div class="ambient a2"></div>
@@ -25,6 +25,7 @@
       <button class="menu-button friend-button" id="friendBtn"><span class="button-icon">♟</span><span class="button-copy"><b>Играть с другом</b><small>Своя комната · 2 или 4 игрока</small></span><span class="chevron">›</span></button>
       <button class="menu-button bot-button" id="botBtn"><span class="button-icon">🤖</span><span class="button-copy"><b>Играть с ботом</b><small>Тренируй тактику и стратегию</small></span><span class="chevron">›</span></button>
       <button class="menu-button online-button" id="onlineBtn"><span class="button-icon">🌐</span><span class="button-copy"><b>Играть онлайн</b><small>Найти случайного соперника</small></span><span class="chevron">›</span></button>
+      <button class="menu-button admin-button" id="adminBtn" style="display:none"><span class="button-icon">📊</span><span class="button-copy"><b>Админ-панель</b><small>Статистика BLOCK WARS</small></span><span class="chevron">›</span></button>
     </div>
     <div class="footer-note">СОБЕРИ СТРАТЕГИЮ. ЗАБЕРИ ПОБЕДУ.</div>
   </section>
@@ -58,6 +59,22 @@
     <div class="board-wrap"><div id="board" class="board"></div></div>
     <div class="game-controls"><button id="moveMode" class="tool active" type="button">➤ Ход</button><button id="wallH" class="tool wall-tool wall-tool-h" type="button"><span class="wall-grip horizontal"></span> Стена</button><button id="wallV" class="tool wall-tool wall-tool-v" type="button"><span class="wall-grip vertical"></span> Стена</button></div>
     <div class="game-bottom"><span id="turnInfo">Ждём игроков</span><button id="surrender" class="surrender">Сдаться</button></div>
+  </section>
+
+
+  <section id="adminScreen" class="screen sub-screen admin-screen hidden">
+    <button class="back-link" id="adminBack">← В главное меню</button>
+    <div class="section-heading"><div class="eyebrow">ТОЛЬКО ДЛЯ СОЗДАТЕЛЯ</div><h2>Статистика игры</h2><p>Данные игроков, активности и матчей</p></div>
+    <div id="adminStorageNote" class="admin-note">Загружаем статистику…</div>
+    <div class="admin-grid">
+      <div class="admin-stat"><span>👥</span><strong id="adminTotal">—</strong><small>Всего игроков</small></div>
+      <div class="admin-stat"><span>🟢</span><strong id="adminOnline">—</strong><small>Сейчас онлайн</small></div>
+      <div class="admin-stat"><span>📅</span><strong id="adminToday">—</strong><small>За сегодня</small></div>
+      <div class="admin-stat"><span>📈</span><strong id="adminWeek">—</strong><small>За 7 дней</small></div>
+      <div class="admin-stat"><span>⚔️</span><strong id="adminMatches">—</strong><small>Матчей сыграно</small></div>
+      <div class="admin-stat"><span>🚪</span><strong id="adminRooms">—</strong><small>Комнат создано</small></div>
+    </div>
+    <button id="adminRefresh" class="primary-button admin-refresh">Обновить статистику</button>
   </section>
 
   <section id="resultScreen" class="result-screen hidden" aria-live="polite">

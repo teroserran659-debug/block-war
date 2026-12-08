@@ -1,1 +1,14 @@
-{"name":"block-war","version":"2.0.0","private":true,"description":"BLOCK WAR Telegram multiplayer strategy game","main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"ws":"^8.18.0"}}
+{
+  "name": "block-war",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BLOCK WAR Telegram multiplayer strategy game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "pg": "^8.16.3"
+  }
+}

@@ -183,3 +183,6 @@ body.wall-dragging .wall-tool{background:#e8efff;border-color:#7ea4ed}
 .room-wait-screen .secondary-button{width:min(100%,290px)}
 .game-screen .board.orient-flipped{transform:rotate(180deg)}
 .result-rematch:disabled{opacity:.75;filter:saturate(.7)}
+
+/* Creator-only admin dashboard */
+.admin-screen{padding-bottom:30px}.admin-screen .section-heading{margin-top:20px}.admin-note{padding:12px 14px;border:1px solid #dce3f0;border-radius:14px;background:#fff;color:#687795;font-size:12px;line-height:1.5;margin:8px 0 14px}.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.admin-stat{min-height:112px;border-radius:18px;padding:15px;background:linear-gradient(145deg,#fff,#edf3ff);border:1px solid #dce5f4;box-shadow:0 5px 16px #243a6410;display:flex;flex-direction:column;gap:4px}.admin-stat span{font-size:20px}.admin-stat strong{font-size:30px;line-height:1.1;font-weight:1000;color:#263c68;font-variant-numeric:tabular-nums}.admin-stat small{font-size:11px;font-weight:800;color:#71809c}.admin-refresh{width:100%;margin-top:16px;min-height:54px}.admin-button{border:1px solid #b9c9e8!important;background:linear-gradient(110deg,#f1f5ff,#e6edff)!important;color:#263c68!important}
