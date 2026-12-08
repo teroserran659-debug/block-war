@@ -113,5 +113,24 @@ setInterval(()=>{if(!currentState||!currentState.started||currentState.over)retu
 
 // Result actions are bound directly and kept above all game layers for reliable taps.
 $('resultHomeBtn').type='button';$('rematchBtn').type='button';
-$('resultHomeBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!localBot)sendRoomCommand('declineRematch');hideResult();localBot=false;currentState=null;myIndex=-1;show('home')});
-$('rematchBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const level=currentState?.botLevel;if(localBot&&level){hideResult();startBot(level);return}$('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';$('rematchBtn').disabled=true;$('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';sendRoomCommand('rematch')});
+$('resultHomeBtn').onclick=function(){
+  if(!localBot)sendRoomCommand('declineRematch');
+  hideResult();
+  localBot=false;
+  currentState=null;
+  myIndex=-1;
+  show('home');
+};
+
+$('rematchBtn').onclick=function(){
+  const level=currentState?.botLevel;
+  if(localBot&&level){
+    hideResult();
+    startBot(level);
+    return;
+  }
+  $('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';
+  $('rematchBtn').disabled=true;
+  $('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
+  sendRoomCommand('rematch');
+};
