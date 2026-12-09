@@ -13,7 +13,7 @@ Set these environment variables in Render → block-war → Environment:
 - `BOT_TOKEN` — the bot token from BotFather (enter it privately in Render; do not share it).
 - `DATABASE_URL` — the Internal Database URL of a PostgreSQL database created in Render.
 
-Create a PostgreSQL database in Render, then copy its Internal Database URL into `DATABASE_URL`. The server creates its statistics tables automatically. If no database is connected, the dashboard displays temporary in-memory counts that reset when the service restarts.
+Create a PostgreSQL database in Render, then copy its Internal Database URL into `DATABASE_URL`. The server creates its statistics tables automatically. If no database is connected, historical totals are shown as dashes instead of misleading temporary numbers. Online count is only the current server process. To make totals permanent, create a Render PostgreSQL database and set `DATABASE_URL` to its Internal Database URL.
 
 The dashboard counts unique Telegram users who launch the Mini App, active sessions (heartbeat within 60 seconds), unique daily/weekly users, matches and rooms. It cannot count people who merely opened the bot chat without launching the Mini App.
 

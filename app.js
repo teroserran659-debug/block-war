@@ -6,8 +6,8 @@ function playerName(){return (localStorage.getItem('bw_player_name')||'').trim()
 function stats(){const s=JSON.parse(localStorage.getItem('bw_stats')||'{"wins":0,"losses":0,"streak":0}');$('wins').textContent=s.wins;$('losses').textContent=s.losses;$('games').textContent=s.wins+s.losses;$('streak').textContent=s.streak}stats();
 const telegramInitData=()=>window.Telegram?.WebApp?.initData||'';
 async function api(path,method='GET'){const initData=telegramInitData();return fetch(path,{method,headers:{'X-Telegram-Init-Data':initData,'Content-Type':'application/json'},cache:'no-store'})}
-async function refreshAdmin(){try{const response=await api('/api/admin');if(!response.ok)throw new Error('Доступ запрещён или сервер ещё обновляется');const s=await response.json();$('adminTotal').textContent=s.totalPlayers;$('adminOnline').textContent=s.onlinePlayers;$('adminToday').textContent=s.todayPlayers;$('adminWeek').textContent=s.weekPlayers;$('adminMatches').textContent=s.matches;$('adminRooms').textContent=s.rooms;$('adminStorageNote').textContent=s.storageReady?'Статистика сохраняется в базе данных.':'База данных пока не подключена: цифры временные и могут сброситься после перезапуска сервера.';return true}catch(e){$('adminStorageNote').textContent=e.message;return false}}
-async function initAdmin(){try{const response=await api('/api/admin');if(response.ok){$('adminBtn').style.display='flex';const s=await response.json();$('adminTotal').textContent=s.totalPlayers;$('adminOnline').textContent=s.onlinePlayers;$('adminToday').textContent=s.todayPlayers;$('adminWeek').textContent=s.weekPlayers;$('adminMatches').textContent=s.matches;$('adminRooms').textContent=s.rooms;$('adminStorageNote').textContent=s.storageReady?'Статистика сохраняется в базе данных.':'База данных пока не подключена: цифры временные и могут сброситься после перезапуска сервера.'}}catch(e){}}
+async function refreshAdmin(){try{const response=await api('/api/admin');if(!response.ok)throw new Error('Доступ запрещён или сервер ещё обновляется');const s=await response.json();$('adminTotal').textContent=s.totalPlayers??'—';$('adminOnline').textContent=s.onlinePlayers??'—';$('adminToday').textContent=s.todayPlayers??'—';$('adminWeek').textContent=s.weekPlayers??'—';$('adminMatches').textContent=s.matches??'—';$('adminRooms').textContent=s.rooms??'—';$('adminStorageNote').textContent=s.storageReady?'Статистика сохраняется в базе данных.':'База данных не подключена. Исторические счётчики скрыты, чтобы не показывать временные и неточные цифры. Подключи PostgreSQL в Render.';return true}catch(e){$('adminStorageNote').textContent=e.message;return false}}
+async function initAdmin(){try{const response=await api('/api/admin');if(response.ok){$('adminBtn').style.display='flex';const s=await response.json();$('adminTotal').textContent=s.totalPlayers??'—';$('adminOnline').textContent=s.onlinePlayers??'—';$('adminToday').textContent=s.todayPlayers??'—';$('adminWeek').textContent=s.weekPlayers??'—';$('adminMatches').textContent=s.matches??'—';$('adminRooms').textContent=s.rooms??'—';$('adminStorageNote').textContent=s.storageReady?'Статистика сохраняется в базе данных.':'База данных не подключена. Исторические счётчики скрыты, чтобы не показывать временные и неточные цифры. Подключи PostgreSQL в Render.'}}catch(e){}}
 function heartbeat(){if(telegramInitData())api('/api/presence','POST').catch(()=>{})}
 if(window.Telegram?.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand()}
 heartbeat();setInterval(heartbeat,20000);initAdmin();
@@ -72,7 +72,7 @@ function connect(){
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));else toast('Нет соединения')}
 async function sendRoomCommand(type){if(ws&&ws.readyState===1){send({type});return}const code=currentState?.code,index=myIndex;if(!code||index<0)return toast('Комната уже недоступна. Создай новую игру.');pendingAfterReconnect=type;try{await connect();send({type:'reconnect',code,index})}catch(e){pendingAfterReconnect=null;toast('Не удалось восстановить связь с комнатой')}}
 async function createRoom(){localBot=false;try{await connect();send({type:'create',mode,name:playerName()})}catch(e){toast('Не удалось подключиться к серверу')}}$('waitCopy').onclick=async()=>{const code=$('waitCode').textContent;try{if(!navigator.clipboard?.writeText)throw new Error('clipboard unavailable');await navigator.clipboard.writeText(code);toast('Код скопирован')}catch(e){toast('Код комнаты: '+code)}};$('cancelRoom').onclick=()=>{if(ws){send({type:'cancelRoom'});ws.close();ws=null}currentState=null;myIndex=-1;show('home')};$('joinBtn').onclick=async()=>{const code=$('roomcode').value.trim().toUpperCase();if(code.length!==5)return toast('Введи пятизначный код');try{await connect();send({type:'join',code,name:playerName()})}catch(e){toast('Нет соединения')}};
-function startSearch(){localBot=false;gameKind='online';show('searching');searching=true;searchStarted=Date.now();$('searchText').textContent='Подбираем соперника…';connect().then(()=>send({type:'quickMatch',name:playerName()})).catch(()=>toast('Не удалось подключиться'));clearInterval(searchTimer);searchTimer=setInterval(()=>{if(searching)$('searchText').textContent='Ищем соперника'+'.'.repeat(1+Math.floor(Date.now()/500)%3)},500)}function cancelSearch(){searching=false;clearInterval(searchTimer);if(ws)send({type:'cancelMatch'});show('home')}$('cancelSearch').onclick=cancelSearch;$('leaveGame').onclick=()=>{if(confirm('Вернуться в меню?')){if(ws)ws.close();ws=null;localBot=false;currentState=null;show('home')}};
+function startSearch(){gameKind='online';show('searching');searching=true;searchStarted=Date.now();$('searchText').textContent='Подбираем соперника…';connect().then(()=>send({type:'quickMatch',name:playerName()})).catch(()=>toast('Не удалось подключиться'));clearInterval(searchTimer);searchTimer=setInterval(()=>{if(searching)$('searchText').textContent='Ищем соперника'+'.'.repeat(1+Math.floor(Date.now()/500)%3)},500)}function cancelSearch(){searching=false;clearInterval(searchTimer);if(ws)send({type:'cancelMatch'});show('home')}$('cancelSearch').onclick=cancelSearch;$('leaveGame').onclick=()=>{if(confirm('Вернуться в меню?')){if(ws)ws.close();ws=null;localBot=false;currentState=null;show('home')}};
 function startBot(level){
   // Bot mode is fully local: it does not depend on Render or an internet connection.
   localBot=true;gameKind='bot';myIndex=0;ws?.close();ws=null;currentState={code:'ТРЕНИРОВКА',mode:2,n:9,players:[{name:playerName()},{name:'Бот · '+({easy:'Новичок',pro:'Профи',expert:'Эксперт'}[level]||'Новичок')}],positions:[{r:8,c:4},{r:0,c:4}],walls:[],remaining:[10,10],turn:0,started:true,over:false,deadline:Date.now()+30000,winner:null,botLevel:level};show('game');render(currentState,'Тренировка началась! Твой ход');
@@ -88,14 +88,56 @@ function localBlocked(a,b,walls=currentState.walls){
 function localNeighbors(pos,who){const out=[];for(const[dr,dc]of[[-1,0],[1,0],[0,-1],[0,1]]){const q={r:pos.r+dr,c:pos.c+dc};if(q.r<0||q.c<0||q.r>=currentState.n||q.c>=currentState.n||localBlocked(pos,q))continue;const other=currentState.positions[1-who];if(other&&other.r===q.r&&other.c===q.c){const jump={r:q.r+dr,c:q.c+dc};if(jump.r>=0&&jump.c>=0&&jump.r<currentState.n&&jump.c<currentState.n&&!localBlocked(q,jump))out.push(jump);else for(const[sr,sc]of[[-dc,dr],[dc,-dr]]){const side={r:q.r+sr,c:q.c+sc};if(side.r>=0&&side.c>=0&&side.r<currentState.n&&side.c<currentState.n&&!localBlocked(q,side))out.push(side)}}else out.push(q)}return out}
 function pathDistance(start,goalRow,walls=currentState.walls){const n=currentState.n,q=[{...start,d:0}],seen=new Set([start.r+','+start.c]);while(q.length){const p=q.shift();if(p.r===goalRow)return p.d;for(const[dr,dc]of[[-1,0],[1,0],[0,-1],[0,1]]){const next={r:p.r+dr,c:p.c+dc},k=next.r+','+next.c;if(next.r<0||next.c<0||next.r>=n||next.c>=n||seen.has(k)||localBlocked(p,next,walls))continue;seen.add(k);q.push({...next,d:p.d+1})}}return Infinity}
 function wallShapeValid(w,walls=currentState.walls){if(w.r<0||w.c<0||w.r>7||w.c>7)return false;if((w.o==='h'&&w.r===0)||(w.o==='v'&&w.c===0))return false;for(const x of walls){if(x.r===w.r&&x.c===w.c)return false;if(x.o===w.o&&(w.o==='h'?x.r===w.r&&Math.abs(x.c-w.c)<=1:x.c===w.c&&Math.abs(x.r-w.r)<=1))return false;if(x.o!==w.o&&x.r===w.r&&x.c===w.c)return false}const all=[...walls,w];return currentState.positions.every((pos,i)=>!pos||Number.isFinite(pathDistance(pos,i===0?0:8,all)))}
-function showResult(won, subtitle=''){$('resultScreen').classList.remove('hidden');$('resultScreen').classList.toggle('defeat',!won);$('resultArt').textContent=won?'🏆':'🛡️';$('resultEyebrow').textContent=won?'ПОБЕДА В БИТВЕ':'МАТЧ ЗАВЕРШЁН';$('resultTitle').textContent=won?'ВЫ ВЫИГРАЛИ!':'ВЫ ПРОИГРАЛИ';$('resultSubtitle').textContent=subtitle||(won?'Отличная стратегия!':'Попробуй ещё раз — реванш ждёт!')}
+function showResult(won, subtitle=''){$('rematchBtn').disabled=false;$('rematchBtn').textContent='⚔️ РЕВАНШ';$('resultHomeBtn').disabled=false;$('resultScreen').classList.remove('hidden');$('resultScreen').classList.toggle('defeat',!won);$('resultArt').textContent=won?'🏆':'🛡️';$('resultEyebrow').textContent=won?'ПОБЕДА В БИТВЕ':'МАТЧ ЗАВЕРШЁН';$('resultTitle').textContent=won?'ВЫ ВЫИГРАЛИ!':'ВЫ ПРОИГРАЛИ';$('resultSubtitle').textContent=subtitle||(won?'Отличная стратегия!':'Попробуй ещё раз — реванш ждёт!')}
 function hideResult(){$('resultScreen').classList.add('hidden')}
 function localFinish(winner){if(currentState.over)return;api('/api/match','POST').catch(()=>{});currentState.over=true;currentState.winner=winner;render(currentState,winner===0?'Ты победил!':winner===1?'Бот победил!':'Игра завершена');record(winner===0?'win':'loss');sound(winner===0?'win':'lose');showResult(winner===0,winner===0?'Ты перехитрил соперника!':'Бот оказался сильнее. Попробуй реванш!')}
 function placeLocalWall(r,c,o,who=0){const s=currentState,w={r,c,o};if(s.remaining[who]<=0)return false;if(!wallShapeValid(w))return false;s.walls.push(w);s.remaining[who]--;return true}
 function localPlayerAction(r,c){const s=currentState;if(!localBot||s.turn!==0||s.over)return;if(!localNeighbors(s.positions[0],0).some(q=>q.r===r&&q.c===c))return toast('Такой ход невозможен');s.positions[0]={r,c};sound('move');if(r===0)return localFinish(0);s.turn=1;s.deadline=Date.now()+30000;render(s,'Ход бота…');setTimeout(localBotTurn,450)}
-function chooseBotMove(){const s=currentState,opts=localNeighbors(s.positions[1],1).filter(p=>{const bot=s.positions[1];if(Math.abs(p.r-bot.r)+Math.abs(p.c-bot.c)===1)return !localBlocked(bot,p,s.walls);const mid={r:(p.r+bot.r)/2,c:(p.c+bot.c)/2};return Number.isInteger(mid.r)&&Number.isInteger(mid.c)&&s.positions[0]?.r===mid.r&&s.positions[0]?.c===mid.c&&!localBlocked(bot,mid,s.walls)&&!localBlocked(mid,p,s.walls)}),bot=s.positions[1];if(!opts.length)return null;const win=opts.find(p=>p.r===s.n-1);if(win)return win;const playerDist=pathDistance(s.positions[0],0);const scored=opts.map(p=>{const d=pathDistance(p,s.n-1);const afterPlayer=pathDistance(s.positions[0],0);return {p,d,pressure:playerDist-afterPlayer,progress:bot.r-p.r,center:Math.abs(p.c-(s.n-1)/2)}}).filter(x=>Number.isFinite(x.d));if(!scored.length)return opts[0];scored.sort((a,b)=>a.d-b.d);const best=scored[0].d,candidates=scored.filter(x=>x.d<=best+(s.botLevel==='easy'?1:0));if(s.botLevel==='easy')return candidates[Math.floor(Math.random()*candidates.length)].p;if(s.botLevel==='pro'){candidates.sort((a,b)=>b.progress-a.progress||a.center-b.center);return candidates[0].p}candidates.sort((a,b)=>b.progress-a.progress||a.center-b.center);return candidates[0].p}
-function chooseBotWall(){const s=currentState,level=s.botLevel;if(level==='easy'||s.remaining[1]<=0)return null;const own=pathDistance(s.positions[1],8),opp=pathDistance(s.positions[0],0);let best=null,bestScore=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++)for(const o of ['h','v']){const w={r,c,o};if(!wallShapeValid(w))continue;const walls=[...s.walls,w],od=pathDistance(s.positions[1],8,walls),pd=pathDistance(s.positions[0],0,walls);if(!Number.isFinite(od)||!Number.isFinite(pd))continue;const gain=(pd-opp)-(od-own);const threshold=level==='expert'?1:2;if(gain>=threshold&&gain>bestScore){bestScore=gain;best=w}}return best}
-function localBotTurn(){const s=currentState;if(!localBot||!s||s.over||s.turn!==1)return;const bot=s.positions[1];if(bot.r===8)return localFinish(1);const next=chooseBotMove();if(!next)return localFinish(0);const wall=chooseBotWall();if(wall&&s.botLevel!=='easy'){const before=pathDistance(bot,8),after=pathDistance(bot,8,[...s.walls,wall]);const playerBefore=pathDistance(s.positions[0],0),playerAfter=pathDistance(s.positions[0],0,[...s.walls,wall]);const need=s.botLevel==='expert'?1:2;if(playerAfter-playerBefore-(after-before)>=need&&after<=before+1){s.walls.push(wall);s.remaining[1]--;sound('wall')}else{s.positions[1]=next;sound('move')}}else{s.positions[1]=next;sound('move')}s.turn=0;s.deadline=Date.now()+30000;if(s.positions[1].r===8)return localFinish(1);render(s,'Твой ход')}
+function chooseBotMove(){
+ const s=currentState,bot=s.positions[1],opts=localNeighbors(bot,1);
+ if(!opts.length)return null;
+ const scored=opts.map(p=>({p,d:pathDistance(p,8),progress:bot.r-p.r,center:Math.abs(p.c-4)})).filter(x=>Number.isFinite(x.d));
+ if(!scored.length)return opts[0];
+ scored.sort((a,b)=>a.d-b.d||b.progress-a.progress||a.center-b.center);
+ if(s.botLevel==='easy'&&scored.length>1&&Math.random()<.28)return scored[Math.min(1,scored.length-1)].p;
+ return scored[0].p;
+}
+function chooseBotWall(){
+ const s=currentState,level=s.botLevel;
+ if(s.remaining[1]<=0)return null;
+ const own=pathDistance(s.positions[1],8),opp=pathDistance(s.positions[0],0);
+ let best=null,bestScore=-Infinity;
+ const threshold=level==='expert'?.5:1;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++)for(const o of ['h','v']){
+  const w={r,c,o};
+  if(!wallShapeValid(w))continue;
+  const walls=[...s.walls,w],botAfter=pathDistance(s.positions[1],8,walls),playerAfter=pathDistance(s.positions[0],0,walls);
+  if(!Number.isFinite(botAfter)||!Number.isFinite(playerAfter))continue;
+  const ownCost=botAfter-own,delay=playerAfter-opp,gain=delay-ownCost;
+  if(gain<threshold||ownCost>1)continue;
+  const near=Math.abs(s.positions[0].r-r)+Math.abs(s.positions[0].c-c);
+  const score=gain*10+delay*2-ownCost*4+(near<=2?3:0)+(level==='expert'&&delay>=2?2:0);
+  if(score>bestScore){bestScore=score;best=w}
+ }
+ return best;
+}
+function localBotTurn(){
+ const s=currentState;
+ if(!localBot||!s||s.over||s.turn!==1)return;
+ if(s.positions[1].r===8)return localFinish(1);
+ const next=chooseBotMove();
+ if(!next)return localFinish(0);
+ const wall=chooseBotWall();
+ const wallChance=s.botLevel==='easy'?.45:s.botLevel==='pro'?.70:.88;
+ if(wall&&Math.random()<wallChance){
+  s.walls.push(wall);s.remaining[1]--;sound('wall');
+ }else{
+  s.positions[1]=next;sound('move');
+ }
+ s.turn=0;s.deadline=Date.now()+30000;
+ if(s.positions[1].r===8)return localFinish(1);
+ render(s,'Твой ход');
+}
 function setMode(m){actionMode='move';$('moveMode').classList.add('active')} $('moveMode').onclick=()=>setMode('move');
 let wallDrag=null,suppressBoardClick=false,pendingAfterReconnect=null;
 function boardCellFromPoint(x,y,previewOffset=44){const b=$('board'),rect=b.getBoundingClientRect();const n=currentState?.n||9,cellW=rect.width/n,cellH=rect.height/n;/* Preview is kept above the finger so it remains visible on a phone. */const px=Math.max(rect.left+1,Math.min(rect.right-1,x)),py=Math.max(rect.top+1,Math.min(rect.bottom-1,y-previewOffset));let r=Math.max(0,Math.min(n-1,Math.floor((py-rect.top)/cellH))),c=Math.max(0,Math.min(n-1,Math.floor((px-rect.left)/cellW)));if(myIndex===1&&sGameTwoPlayer())return {r:n-1-r,c:n-1-c};return {r,c}}function sGameTwoPlayer(){return currentState?.mode===2}
@@ -111,26 +153,22 @@ setInterval(()=>{if(!currentState||!currentState.started||currentState.over)retu
 // First launch: require a real nickname. Old fallback 'Игрок' is treated as unset.
 (function initNameGate(){let saved=(localStorage.getItem('bw_player_name')||'').trim();if(saved.length>=2&&saved!=='Игрок'){show('home')}else{localStorage.removeItem('bw_player_name');$('nameGate').classList.remove('hidden');document.body.classList.remove('menu-active');$('firstName').value='';setTimeout(()=>$('firstName').focus(),100)}$('confirmName').onclick=()=>{const value=$('firstName').value.trim().replace(/\s+/g,' ');if(value.length<2)return toast('Имя должно содержать хотя бы 2 символа');localStorage.setItem('bw_player_name',value.slice(0,18));show('home')};$('firstName').addEventListener('keydown',e=>{if(e.key==='Enter')$('confirmName').click()})})();
 
-// Result actions are bound directly and kept above all game layers for reliable taps.
+// Result actions: explicit handlers, reset on every result, and stop bubbling.
 $('resultHomeBtn').type='button';$('rematchBtn').type='button';
-$('resultHomeBtn').onclick=function(){
-  if(!localBot)sendRoomCommand('declineRematch');
-  hideResult();
-  localBot=false;
-  currentState=null;
-  myIndex=-1;
-  show('home');
-};
-
-$('rematchBtn').onclick=function(){
-  const level=currentState?.botLevel;
-  if(localBot&&level){
-    hideResult();
-    startBot(level);
-    return;
-  }
-  $('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';
-  $('rematchBtn').disabled=true;
-  $('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
-  sendRoomCommand('rematch');
-};
+function resultGoHome(e){
+ if(e){e.preventDefault();e.stopPropagation()}
+ if(!localBot)sendRoomCommand('declineRematch');
+ hideResult();localBot=false;currentState=null;myIndex=-1;
+ $('rematchBtn').disabled=false;$('rematchBtn').textContent='⚔️ РЕВАНШ';
+ show('home');
+}
+function resultRematch(e){
+ if(e){e.preventDefault();e.stopPropagation()}
+ const level=currentState?.botLevel;
+ if(localBot&&level){$('rematchBtn').disabled=false;$('rematchBtn').textContent='⚔️ РЕВАНШ';hideResult();startBot(level);return}
+ $('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';
+ $('rematchBtn').disabled=true;$('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
+ sendRoomCommand('rematch');
+}
+$('resultHomeBtn').onclick=resultGoHome;
+$('rematchBtn').onclick=resultRematch;
