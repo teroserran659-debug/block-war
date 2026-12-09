@@ -170,5 +170,35 @@ function resultRematch(e){
  $('rematchBtn').disabled=true;$('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
  sendRoomCommand('rematch');
 }
-$('resultHomeBtn').onclick=resultGoHome;
-$('rematchBtn').onclick=resultRematch;
+// Reliable result actions: handle taps at the document level in capture phase.
+// This also prevents stale handlers from swallowing taps after a match.
+$('resultHomeBtn').onclick=null;
+$('rematchBtn').onclick=null;
+function forceResultHome(){
+  if(!localBot && ws && ws.readyState===1){
+    try{ws.send(JSON.stringify({type:'declineRematch'}));}catch(e){}
+    ws.close();
+  }
+  ws=null; pendingAfterReconnect=null; searching=false; clearInterval(searchTimer);
+  hideResult(); localBot=false; currentState=null; myIndex=-1;
+  $('rematchBtn').disabled=false; $('rematchBtn').textContent='⚔️ РЕВАНШ';
+  show('home');
+}
+function forceResultRematch(){
+  const level=currentState && currentState.botLevel;
+  if(localBot && level){
+    $('rematchBtn').disabled=false; $('rematchBtn').textContent='⚔️ РЕВАНШ';
+    hideResult(); startBot(level); return;
+  }
+  $('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';
+  $('rematchBtn').disabled=true; $('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
+  sendRoomCommand('rematch');
+}
+document.addEventListener('click',function(e){
+  const home=e.target.closest('#resultHomeBtn');
+  const rematch=e.target.closest('#rematchBtn');
+  if(!home && !rematch)return;
+  e.preventDefault(); e.stopPropagation();
+  if(typeof e.stopImmediatePropagation==='function')e.stopImmediatePropagation();
+  if(home)forceResultHome(); else forceResultRematch();
+},true);
