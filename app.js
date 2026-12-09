@@ -153,52 +153,51 @@ setInterval(()=>{if(!currentState||!currentState.started||currentState.over)retu
 // First launch: require a real nickname. Old fallback 'Игрок' is treated as unset.
 (function initNameGate(){let saved=(localStorage.getItem('bw_player_name')||'').trim();if(saved.length>=2&&saved!=='Игрок'){show('home')}else{localStorage.removeItem('bw_player_name');$('nameGate').classList.remove('hidden');document.body.classList.remove('menu-active');$('firstName').value='';setTimeout(()=>$('firstName').focus(),100)}$('confirmName').onclick=()=>{const value=$('firstName').value.trim().replace(/\s+/g,' ');if(value.length<2)return toast('Имя должно содержать хотя бы 2 символа');localStorage.setItem('bw_player_name',value.slice(0,18));show('home')};$('firstName').addEventListener('keydown',e=>{if(e.key==='Enter')$('confirmName').click()})})();
 
-// Result actions: explicit handlers, reset on every result, and stop bubbling.
-$('resultHomeBtn').type='button';$('rematchBtn').type='button';
-function resultGoHome(e){
- if(e){e.preventDefault();e.stopPropagation()}
- if(!localBot)sendRoomCommand('declineRematch');
- hideResult();localBot=false;currentState=null;myIndex=-1;
- $('rematchBtn').disabled=false;$('rematchBtn').textContent='⚔️ РЕВАНШ';
- show('home');
-}
-function resultRematch(e){
- if(e){e.preventDefault();e.stopPropagation()}
- const level=currentState?.botLevel;
- if(localBot&&level){$('rematchBtn').disabled=false;$('rematchBtn').textContent='⚔️ РЕВАНШ';hideResult();startBot(level);return}
- $('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';
- $('rematchBtn').disabled=true;$('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
- sendRoomCommand('rematch');
-}
-// Reliable result actions: handle taps at the document level in capture phase.
-// This also prevents stale handlers from swallowing taps after a match.
-$('resultHomeBtn').onclick=null;
-$('rematchBtn').onclick=null;
-function forceResultHome(){
+// Result-screen actions: bind directly to the two real buttons.
+// Avoid document-level delegated handlers and avoid assigning then clearing onclick.
+function resultGoHome(){
   if(!localBot && ws && ws.readyState===1){
-    try{ws.send(JSON.stringify({type:'declineRematch'}));}catch(e){}
+    try { ws.send(JSON.stringify({type:'declineRematch'})); } catch(e) {}
     ws.close();
   }
-  ws=null; pendingAfterReconnect=null; searching=false; clearInterval(searchTimer);
-  hideResult(); localBot=false; currentState=null; myIndex=-1;
-  $('rematchBtn').disabled=false; $('rematchBtn').textContent='⚔️ РЕВАНШ';
+  ws=null;
+  pendingAfterReconnect=null;
+  searching=false;
+  clearInterval(searchTimer);
+  hideResult();
+  localBot=false;
+  currentState=null;
+  myIndex=-1;
+  $('rematchBtn').disabled=false;
+  $('rematchBtn').textContent='⚔️ РЕВАНШ';
   show('home');
 }
-function forceResultRematch(){
+function resultRematch(){
+  if($('rematchBtn').disabled) return;
   const level=currentState && currentState.botLevel;
   if(localBot && level){
-    $('rematchBtn').disabled=false; $('rematchBtn').textContent='⚔️ РЕВАНШ';
-    hideResult(); startBot(level); return;
+    $('rematchBtn').disabled=false;
+    $('rematchBtn').textContent='⚔️ РЕВАНШ';
+    hideResult();
+    startBot(level);
+    return;
+  }
+  if(!currentState || !currentState.over){
+    toast('Матч уже недоступен. Вернись в меню и начни новую игру.');
+    return;
   }
   $('resultSubtitle').textContent='Ты выбрал реванш. Ждём решения соперника…';
-  $('rematchBtn').disabled=true; $('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
+  $('rematchBtn').disabled=true;
+  $('rematchBtn').textContent='ОЖИДАЕМ СОПЕРНИКА…';
   sendRoomCommand('rematch');
 }
-document.addEventListener('click',function(e){
-  const home=e.target.closest('#resultHomeBtn');
-  const rematch=e.target.closest('#rematchBtn');
-  if(!home && !rematch)return;
-  e.preventDefault(); e.stopPropagation();
-  if(typeof e.stopImmediatePropagation==='function')e.stopImmediatePropagation();
-  if(home)forceResultHome(); else forceResultRematch();
-},true);
+$('resultHomeBtn').addEventListener('click', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  resultGoHome();
+});
+$('rematchBtn').addEventListener('click', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  resultRematch();
+});
